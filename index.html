@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rescore — AI Thrift Price Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f7faf8;
+    --surface:   #ffffff;
+    --surface2:  #eef6ef;
+    --sage:      #c4ddc8;
+    --sage-mid:  #88a88e;
+    --forest:    #4a9458;
+    --deep:      #2d6e3a;
+    --ink:       #1a2e1e;
+    --stone:     #88a88e;
+    --border:    rgba(36, 80, 42, 0.10);
+    --border2:   rgba(36, 80, 42, 0.18);
+    --sans: 'DM Sans', sans-serif;
+    --serif: 'Playfair Display', serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 22px 80px;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 36px;
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+
+  .wordmark-text {
+    font-family: var(--serif);
+    font-size: 40px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .wordmark-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--forest);
+    border-radius: 50%;
+    margin-bottom: 6px;
+  }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--stone);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface2);
+    border: 1px solid var(--sage);
+    color: var(--deep);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    padding: 5px 12px;
+    border-radius: 100px;
+  }
+
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--forest);
+    border-radius: 50%;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  /* API Key */
+  .field-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--stone);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .text-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .text-input:focus { border-color: var(--forest); }
+  .text-input::placeholder { color: var(--sage); }
+
+  .ghost-btn {
+    padding: 11px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .ghost-btn:hover {
+    background: var(--surface2);
+    border-color: var(--forest);
+    color: var(--deep);
+  }
+
+  .hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--stone);
+    margin-top: 7px;
+    opacity: 0.8;
+  }
+
+  .hint a { color: var(--forest); text-decoration: none; }
+  .hint a:hover { color: var(--deep); text-decoration: underline; }
+
+
+
+  /* Upload */
+  input[type="file"] { display: none; }
+
+  .upload-zone {
+    border: 1.5px dashed var(--sage);
+    border-radius: var(--radius);
+    padding: 44px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s;
+    background: var(--surface);
+    margin-bottom: 12px;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--forest);
+    background: var(--surface2);
+  }
+
+  .upload-zone.filled {
+    padding: 0;
+    border-style: solid;
+    border-color: var(--sage);
+    overflow: hidden;
+  }
+
+  .upload-zone.filled:hover { border-color: var(--forest); }
+
+  .upload-zone img {
+    width: 100%;
+    max-height: 290px;
+    object-fit: cover;
+    border-radius: calc(var(--radius) - 2px);
+    display: block;
+  }
+
+  .upload-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--surface2);
+    border: 1px solid var(--sage);
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  .upload-icon svg {
+    width: 20px;
+    height: 20px;
+    stroke: var(--forest);
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .upload-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+
+  .upload-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--stone);
+  }
+
+  /* Primary CTA */
+  .primary-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--forest);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    letter-spacing: 0.2px;
+  }
+
+  .primary-btn:hover:not(:disabled) {
+    background: var(--deep);
+    transform: translateY(-1px);
+  }
+
+  .primary-btn:active:not(:disabled) { transform: translateY(0); }
+
+  .primary-btn:disabled {
+    background: var(--sage);
+    color: #fff;
+    cursor: not-allowed;
+  }
+
+  /* Status */
+  .status-area {
+    min-height: 24px;
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  .status-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--stone);
+  }
+
+  .spinner {
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid var(--sage);
+    border-top-color: var(--forest);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results */
+  .results { margin-top: 24px; animation: rise 0.35s ease; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Item card */
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 10px;
+  }
+
+  .card-eyebrow {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--stone);
+    margin-bottom: 7px;
+  }
+
+  .item-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .tag-row { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: var(--surface2);
+    color: var(--deep);
+    border: 1px solid var(--sage);
+  }
+
+  /* Metrics */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 12px 12px;
+  }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--stone);
+    margin-bottom: 7px;
+  }
+
+  .metric-val {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .metric-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--stone);
+    margin-top: 4px;
+  }
+
+  /* Verdict */
+  .verdict {
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    border: 1px solid;
+  }
+
+  .verdict.strong {
+    background: var(--surface2);
+    border-color: var(--sage);
+  }
+
+  .verdict.marginal {
+    background: #fdf8ee;
+    border-color: #e8d8a0;
+  }
+
+  .verdict.skip {
+    background: #fdf2f2;
+    border-color: #e8b4b4;
+  }
+
+  .verdict-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+
+  .verdict-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .verdict.strong .verdict-dot { background: var(--forest); }
+  .verdict.marginal .verdict-dot { background: #c8962a; }
+  .verdict.skip .verdict-dot { background: #c84a4a; }
+
+  .verdict-label {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  .verdict.strong .verdict-label { color: var(--deep); }
+  .verdict.marginal .verdict-label { color: #7a5a10; }
+  .verdict.skip .verdict-label { color: #8a2a2a; }
+
+  .verdict-text {
+    font-size: 13px;
+    color: var(--stone);
+    line-height: 1.6;
+  }
+
+  /* Sales list */
+  .sales-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .sales-header {
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sales-header-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--stone);
+  }
+
+  .trend-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 100px;
+  }
+
+  .trend-rising  { background: var(--surface2); color: var(--deep); }
+  .trend-stable  { background: #fdf8ee; color: #7a5a10; }
+  .trend-falling { background: #fdf2f2; color: #8a2a2a; }
+
+  .sale-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .sale-row:last-child { border-bottom: none; }
+  .sale-row:hover { background: var(--bg); }
+
+  .sale-title {
+    font-size: 12px;
+    color: var(--stone);
+    flex: 1;
+    margin-right: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sale-price {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* Reset */
+  .reset-btn {
+    width: 100%;
+    padding: 13px;
+    background: transparent;
+    color: var(--stone);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .reset-btn:hover {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--sage);
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 48px 0 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--sage);
+    letter-spacing: 1px;
+  }
+
+  /* Shipping */
+  .ship-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+  .ship-head { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .ship-head-left { display: flex; align-items: center; gap: 8px; }
+  .ship-head-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--forest); flex-shrink: 0; }
+  .ship-head-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: var(--stone); }
+  .weight-pill { font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 100px; background: var(--surface2); color: var(--deep); border: 1px solid var(--sage); }
+  .dims-row { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .dim-chip { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px 8px; text-align: center; }
+  .dim-label { font-family: var(--mono); font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--stone); margin-bottom: 5px; }
+  .dim-val { font-family: var(--serif); font-size: 17px; color: var(--ink); line-height: 1; }
+  .dim-unit { font-family: var(--mono); font-size: 9px; color: var(--stone); }
+  .box-list { padding: 4px 0; }
+  .box-row { display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  .box-row:last-child { border-bottom: none; }
+  .box-row:hover { background: var(--bg); }
+  .box-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .box-icon svg { width: 16px; height: 16px; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .box-icon.best { background: var(--surface2); }
+  .box-icon.best svg { stroke: var(--forest); }
+  .box-icon.alt { background: var(--bg); }
+  .box-icon.alt svg { stroke: var(--stone); }
+  .box-info { flex: 1; min-width: 0; }
+  .box-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .box-dims { font-family: var(--mono); font-size: 10px; color: var(--stone); }
+  .box-right { text-align: right; flex-shrink: 0; }
+  .box-carrier { font-family: var(--mono); font-size: 10px; color: var(--forest); margin-bottom: 2px; }
+  .box-est { font-size: 12px; color: var(--stone); }
+  .best-badge { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 100px; background: var(--surface2); color: var(--deep); border: 1px solid var(--sage); white-space: nowrap; }
+  .ship-tip { padding: 11px 18px; background: var(--bg); border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-start; }
+  .ship-tip svg { width: 14px; height: 14px; stroke: var(--forest); fill: none; stroke-width: 1.5; stroke-linecap: round; flex-shrink: 0; margin-top: 2px; }
+  .ship-tip-text { font-size: 12px; color: var(--deep); line-height: 1.55; }
+  .ship-loading { padding: 20px 18px; display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--stone); }
+
+  /* Chat */
+  .chat-block {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chat-header-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--forest);
+    border-radius: 50%;
+  }
+
+  .chat-header-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--stone);
+  }
+
+  .chat-suggestions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 12px 14px 0;
+  }
+
+  .chat-suggestion {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 100px;
+    background: var(--surface2);
+    color: var(--deep);
+    border: 1px solid var(--sage);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .chat-suggestion:hover {
+    background: var(--sage);
+    color: var(--ink);
+  }
+
+  .chat-messages {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    animation: rise 0.25s ease;
+  }
+
+  .chat-msg-role {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .chat-msg.user .chat-msg-role { color: var(--forest); }
+  .chat-msg.ai .chat-msg-role { color: var(--stone); }
+
+  .chat-msg-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .chat-msg.user .chat-msg-text {
+    background: var(--surface2);
+    border: 1px solid var(--sage);
+  }
+
+  .chat-msg.ai .chat-msg-text {
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+
+  .chat-typing {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    width: fit-content;
+  }
+
+  .chat-typing span {
+    width: 5px;
+    height: 5px;
+    background: var(--stone);
+    border-radius: 50%;
+    animation: blink 1.2s ease-in-out infinite;
+  }
+
+  .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+  .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; transform: scale(0.85); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+    height: 40px;
+    line-height: 1.4;
+  }
+
+  .chat-input:focus { border-color: var(--forest); }
+  .chat-input::placeholder { color: var(--sage-mid); }
+
+  .chat-send-btn {
+    width: 40px;
+    height: 40px;
+    background: var(--forest);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+
+  .chat-send-btn:hover { background: var(--deep); }
+  .chat-send-btn:disabled { background: var(--sage); cursor: not-allowed; }
+
+  .chat-send-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: 380px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .metric:last-child { grid-column: span 2; }
+    .wordmark-text { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="wordmark">
+      <span class="wordmark-text">Rescore</span>
+      <div class="wordmark-dot"></div>
+    </div>
+    <div class="tagline">AI-powered thrift price tracker</div>
+    <div class="status-pill">
+      <div class="pill-dot"></div>
+      Powered by Claude AI
+    </div>
+  </header>
+
+  <!-- API Key -->
+  <div class="divider"></div>
+
+  <!-- Upload -->
+  <input type="file" id="fileInput" accept="image/*">
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
+  <div class="upload-zone" id="uploadZone">
+    <div id="uploadPrompt">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      </div>
+      <div class="upload-title">Tap to add a photo</div>
+      <div class="upload-sub">browse library · jpg, png, webp</div>
+    </div>
+    <img id="previewImg" style="display:none;" alt="Item preview">
+  </div>
+  <div style="display:flex; gap:8px; margin-bottom:12px;">
+    <button class="ghost-btn" id="libraryBtn" style="flex:1; text-align:center; padding:11px 8px;">&#128444; Photo library</button>
+    <button class="ghost-btn" id="cameraBtn" style="flex:1; text-align:center; padding:11px 8px;">&#128247; Take photo</button>
+  </div>
+
+  <button class="primary-btn" id="analyzeBtn" disabled>Analyze item</button>
+
+  <div class="status-area" id="statusArea"></div>
+  <div class="results" id="results" style="display:none;"></div>
+
+  <footer>Rescore &mdash; know before you buy</footer>
+</div>
+
+<script>
+  const fileInput    = document.getElementById('fileInput');
+  const cameraInput  = document.getElementById('cameraInput');
+  const uploadZone   = document.getElementById('uploadZone');
+  const uploadPrompt = document.getElementById('uploadPrompt');
+  const previewImg   = document.getElementById('previewImg');
+  const analyzeBtn   = document.getElementById('analyzeBtn');
+  const statusArea   = document.getElementById('statusArea');
+  const results      = document.getElementById('results');
+  const libraryBtn   = document.getElementById('libraryBtn');
+  const cameraBtn    = document.getElementById('cameraBtn');
+
+  let base64Data = null;
+  let chatHistory = [];
+
+  function init() {
+    checkReady();
+  }
+
+  function checkReady() {
+    analyzeBtn.disabled = !base64Data;
+  }
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  libraryBtn.addEventListener('click', () => fileInput.click());
+  cameraBtn.addEventListener('click', () => cameraInput.click());
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      base64Data = ev.target.result.split(',')[1];
+      previewImg.src = ev.target.result;
+      previewImg.style.display = 'block';
+      uploadPrompt.style.display = 'none';
+      uploadZone.classList.add('filled');
+      checkReady();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+  cameraInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+  function setStatus(msg) {
+    statusArea.innerHTML = msg
+      ? `<div class="status-inner"><div class="spinner"></div>${msg}</div>`
+      : '';
+  }
+
+  function extractJSON(text) {
+    const cleaned = text.replace(/```json|```/g, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error('No JSON found in response');
+  }
+
+  async function callClaude(payload) {
+    const res = await fetch('/api/proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    return data;
+  }
+
+  analyzeBtn.addEventListener('click', async () => {
+    if (!base64Data) return;
+    analyzeBtn.disabled = true;
+    results.style.display = 'none';
+    setStatus('Identifying item with AI vision...');
+
+    try {
+      const iData = await callClaude({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'You are a JSON-only API. You must respond with a single valid JSON object and absolutely nothing else — no greetings, no explanations, no markdown, no code fences. Only raw JSON.',
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64Data } },
+            { type: 'text', text: 'Identify this item for eBay resale research. Return this exact JSON structure with values filled in:\n{"itemName":"brand and model name if visible, otherwise best description","searchQuery":"3-6 word eBay search query","category":"Electronics|Clothing|Collectibles|Home|Sports|Other","condition":"Poor|Fair|Good|Very Good|Like New","keyDetails":"one sentence on resale value or demand"}' }
+          ]
+        }]
+      });
+
+      const item = extractJSON(iData.content[0].text);
+      setStatus('Searching eBay sold listings...');
+
+      const pData = await callClaude({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'You are a JSON-only API. After using any tools, respond with a single valid JSON object and absolutely nothing else — no greetings, no explanations, no markdown, no code fences. Only raw JSON.',
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{
+          role: 'user',
+          content: `Search eBay completed and sold listings for "${item.searchQuery}". Find real recent sale prices. Then return this exact JSON structure with real values:\n{"avgPrice":0,"lowPrice":0,"highPrice":0,"soldCount":0,"trend":"rising|stable|falling","recentSales":[{"title":"listing title max 42 chars","price":0},{"title":"","price":0},{"title":"","price":0},{"title":"","price":0},{"title":"","price":0}],"flipTip":"one actionable sentence for a reseller"}`
+        }]
+      });
+
+      const pText = pData.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      const prices = extractJSON(pText);
+
+      setStatus('');
+      render(item, prices);
+      fetchShipping(item);
+
+    } catch (err) {
+      setStatus('');
+      statusArea.innerHTML = `<div class="status-inner" style="color:#c84a4a;">Error: ${err.message || 'Check your API key and try again.'}</div>`;
+      analyzeBtn.disabled = false;
+    }
+  });
+
+  async function fetchShipping(item) {
+    const shipLoading = document.getElementById('shipLoading');
+    const shipContent = document.getElementById('shipContent');
+    const shipHead    = document.getElementById('shipBlock').querySelector('.ship-head');
+    try {
+      const sData = await callClaude({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        system: 'You are a JSON-only API. Respond with a single valid JSON object only — no markdown, no explanations, no code fences.',
+        messages: [{
+          role: 'user',
+          content: 'Based on typical eBay listings for "' + item.itemName + '" (' + item.category + '), estimate shipping dimensions and weight, then recommend packaging. Return exactly:\n{"weightLbs":0.0,"lengthIn":0,"widthIn":0,"heightIn":0,"boxes":[{"name":"package name","dims":"dimensions or flexible","carrier":"USPS|UPS|FedEx","estShip":"$X.XX est","best":true},{"name":"","dims":"","carrier":"","estShip":"","best":false},{"name":"","dims":"","carrier":"","estShip":"","best":false}],"tip":"one practical shipping tip for this item"}'
+        }]
+      });
+      const sText = sData.content.filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
+      const ship = extractJSON(sText);
+      const weightPill = '<span class="weight-pill">~' + Number(ship.weightLbs).toFixed(1) + ' lbs est.</span>';
+      shipHead.insertAdjacentHTML('beforeend', weightPill);
+      const BOX_SVG = '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>';
+      const INFO_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+      const dimsHTML = '<div class="dims-row">'
+        + '<div class="dim-chip"><div class="dim-label">Length</div><div class="dim-val">' + ship.lengthIn + '<span class="dim-unit"> in</span></div></div>'
+        + '<div class="dim-chip"><div class="dim-label">Width</div><div class="dim-val">' + ship.widthIn + '<span class="dim-unit"> in</span></div></div>'
+        + '<div class="dim-chip"><div class="dim-label">Height</div><div class="dim-val">' + ship.heightIn + '<span class="dim-unit"> in</span></div></div>'
+        + '<div class="dim-chip"><div class="dim-label">Weight</div><div class="dim-val">' + Number(ship.weightLbs).toFixed(1) + '<span class="dim-unit"> lb</span></div></div>'
+        + '</div>';
+      const boxesHTML = (ship.boxes || []).map(function(b) {
+        return '<div class="box-row">'
+          + '<div class="box-icon ' + (b.best ? 'best' : 'alt') + '">' + BOX_SVG + '</div>'
+          + '<div class="box-info"><div class="box-name">' + b.name + (b.best ? ' <span class="best-badge">Best fit</span>' : '') + '</div><div class="box-dims">' + b.dims + '</div></div>'
+          + '<div class="box-right"><div class="box-carrier">' + b.carrier + '</div><div class="box-est">' + b.estShip + '</div></div>'
+          + '</div>';
+      }).join('');
+      const tipHTML = '<div class="ship-tip">' + INFO_SVG + '<div class="ship-tip-text">' + ship.tip + '</div></div>';
+      shipContent.innerHTML = dimsHTML + '<div class="box-list">' + boxesHTML + '</div>' + tipHTML;
+      shipLoading.style.display = 'none';
+      shipContent.style.display = 'block';
+    } catch(err) {
+      shipLoading.innerHTML = '<span style="color:var(--stone);font-family:var(--mono);font-size:11px;">Could not load shipping info.</span>';
+    }
+  }
+
+  function render(item, prices) {
+    const net = prices.avgPrice * 0.70;
+    let vClass, vLabel;
+    if (net > 25)      { vClass = 'strong';   vLabel = 'Strong flip'; }
+    else if (net > 10) { vClass = 'marginal';  vLabel = 'Marginal flip'; }
+    else               { vClass = 'skip';      vLabel = 'Skip it'; }
+
+    const trendClass = { rising: 'trend-rising', stable: 'trend-stable', falling: 'trend-falling' }[prices.trend] || 'trend-stable';
+    const trendText  = { rising: '↑ Rising', stable: '→ Stable', falling: '↓ Falling' }[prices.trend] || prices.trend;
+
+    const salesHTML = (prices.recentSales || []).map(s =>
+      `<div class="sale-row"><span class="sale-title">${s.title}</span><span class="sale-price">$${Number(s.price).toFixed(2)}</span></div>`
+    ).join('');
+
+    results.innerHTML = `
+      <div class="item-card">
+        <div class="card-eyebrow">Identified item</div>
+        <div class="item-name">${item.itemName}</div>
+        <div class="tag-row">
+          <span class="tag">${item.category}</span>
+          <span class="tag">${item.condition}</span>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Avg sold</div>
+          <div class="metric-val">$${Number(prices.avgPrice).toFixed(0)}</div>
+          <div class="metric-sub">${prices.soldCount}+ recent</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Range</div>
+          <div class="metric-val">$${Number(prices.lowPrice).toFixed(0)}–$${Number(prices.highPrice).toFixed(0)}</div>
+          <div class="metric-sub">low to high</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Est. net</div>
+          <div class="metric-val">$${Number(net).toFixed(0)}</div>
+          <div class="metric-sub">after ~30% fees</div>
+        </div>
+      </div>
+
+      <div class="verdict ${vClass}">
+        <div class="verdict-head">
+          <div class="verdict-dot"></div>
+          <div class="verdict-label">${vLabel}</div>
+        </div>
+        <div class="verdict-text">${item.keyDetails} ${prices.flipTip}</div>
+      </div>
+
+      <div class="sales-block">
+        <div class="sales-header">
+          <span class="sales-header-label">Recent eBay sold listings</span>
+          <span class="trend-badge ${trendClass}">${trendText}</span>
+        </div>
+        ${salesHTML}
+      </div>
+
+      <div class="ship-block" id="shipBlock">
+        <div class="ship-head">
+          <div class="ship-head-left">
+            <div class="ship-head-dot"></div>
+            <span class="ship-head-label">Shipping &amp; packaging</span>
+          </div>
+        </div>
+        <div class="ship-loading" id="shipLoading">
+          <div class="spinner"></div>Fetching shipping recommendations...
+        </div>
+        <div id="shipContent" style="display:none;"></div>
+      </div>
+
+      <button class="reset-btn" id="resetBtn">&#8635; Analyze another item</button>
+
+      <div class="chat-block" id="chatBlock">
+        <div class="chat-header">
+          <div class="chat-header-dot"></div>
+          <span class="chat-header-label">Ask about this item</span>
+        </div>
+        <div class="chat-suggestions">
+          <button class="chat-suggestion" data-q="How long does this typically take to sell on eBay?">⏱ Time to sell</button>
+          <button class="chat-suggestion" data-q="Is this item usually sold with promoted listings on eBay?">📣 Promoted listings</button>
+          <button class="chat-suggestion" data-q="What condition should I list this as to maximize sale price?">✦ Best condition to list</button>
+          <button class="chat-suggestion" data-q="What are the best tips for photographing this item for eBay?">📷 Photo tips</button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chatInput" type="text" placeholder="Ask anything about this item…">
+          <button class="chat-send-btn" id="chatSendBtn">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    results.style.display = 'block';
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      base64Data = null;
+      previewImg.src = '';
+      previewImg.style.display = 'none';
+      uploadPrompt.style.display = 'block';
+      uploadZone.classList.remove('filled');
+      results.style.display = 'none';
+      statusArea.innerHTML = '';
+      fileInput.value = '';
+      cameraInput.value = '';
+      chatHistory = [];
+      checkReady();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput    = document.getElementById('chatInput');
+    const chatSendBtn  = document.getElementById('chatSendBtn');
+
+    const systemContext = `You are a concise eBay reselling assistant. The user has just analyzed this item:
+- Item: ${item.itemName}
+- Category: ${item.category}
+- Condition: ${item.condition}
+- Average sold price: $${prices.avgPrice}
+- Price range: $${prices.lowPrice}–$${prices.highPrice}
+- Market trend: ${prices.trend}
+- Notes: ${item.keyDetails}
+
+RESPONSE FORMAT — always follow this structure exactly:
+1. One or two plain sentences directly answering the question.
+2. Then 2–5 bullet points (use • ) with short, specific supporting details.
+
+Keep every bullet under 12 words. No long paragraphs. No filler phrases like "Great question!" or "Certainly!". Be direct and practical.`;
+
+    function formatChatText(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      let html = '';
+      let bullets = [];
+      let summary = [];
+
+      lines.forEach(line => {
+        if (line.startsWith('•') || line.startsWith('-') || line.startsWith('*')) {
+          bullets.push(line.replace(/^[•\-\*]\s*/, ''));
+        } else {
+          if (bullets.length) {
+            html += renderBullets(bullets);
+            bullets = [];
+          }
+          summary.push(line);
+        }
+      });
+
+      if (summary.length) {
+        html = `<p style="margin:0 0 8px;line-height:1.6;">${summary.join(' ')}</p>` + html;
+      }
+      if (bullets.length) html += renderBullets(bullets);
+      return html;
+    }
+
+    function renderBullets(items) {
+      return `<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;">${
+        items.map(b => `<li style="display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.5;"><span style="color:var(--forest);font-weight:500;flex-shrink:0;margin-top:1px;">•</span><span>${b}</span></li>`).join('')
+      }</ul>`;
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + role;
+      const body = role === 'ai' ? formatChatText(text) : `<p style="margin:0;line-height:1.6;">${text}</p>`;
+      div.innerHTML = `<div class="chat-msg-role">${role === 'user' ? 'You' : 'Rescore AI'}</div><div class="chat-msg-text">${body}</div>`;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTyping() {
+      const div = document.createElement('div');
+      div.className = 'chat-msg ai';
+      div.id = 'typingIndicator';
+      div.innerHTML = '<div class="chat-msg-role">Rescore AI</div><div class="chat-typing"><span></span><span></span><span></span></div>';
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function removeTyping() {
+      const t = document.getElementById('typingIndicator');
+      if (t) t.remove();
+    }
+
+    let chatBusy = false;
+
+    async function sendChat(question) {
+      if (!question.trim() || chatBusy) return;
+      chatBusy = true;
+      chatInput.value = '';
+      chatSendBtn.disabled = true;
+      appendMessage('user', question);
+
+      const userTurn = { role: 'user', content: question };
+      chatHistory.push(userTurn);
+      showTyping();
+
+      try {
+        const res = await callClaude({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 400,
+          system: systemContext,
+          messages: chatHistory
+        });
+
+        const textBlock = (res.content || []).find(b => b.type === 'text');
+        const reply = textBlock ? textBlock.text.trim() : null;
+
+        if (!reply) throw new Error('Empty response from AI');
+
+        chatHistory.push({ role: 'assistant', content: reply });
+        removeTyping();
+        appendMessage('ai', reply);
+
+      } catch (err) {
+        chatHistory.pop();
+        removeTyping();
+        const msg = err.message && err.message !== 'Empty response from AI'
+          ? 'Error: ' + err.message
+          : 'Something went wrong — please try again.';
+        appendMessage('ai', msg);
+      }
+
+      chatBusy = false;
+      chatSendBtn.disabled = false;
+    }
+
+    chatSendBtn.addEventListener('click', () => sendChat(chatInput.value));
+    chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(chatInput.value); });
+
+    document.querySelectorAll('.chat-suggestion').forEach(btn => {
+      btn.addEventListener('click', () => sendChat(btn.dataset.q));
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
